@@ -368,9 +368,52 @@
   });
 
   /* ---------- Students tab ---------- */
+  var CLASS_NUMERALS = {
+    "১ম": 0, "1st": 0, "১": 0,
+    "২য়": 1, "2nd": 1, "২": 1,
+    "৩য়": 2, "3rd": 2, "৩": 2,
+    "৪র্থ": 3, "4th": 3, "৪": 3,
+    "৫ম": 4, "5th": 4, "৫": 4,
+    "৬ষ্ঠ": 5, "6th": 5, "৬": 5,
+    "৭ম": 6, "7th": 6, "৭": 6,
+    "৮ম": 7, "8th": 7, "৮": 7,
+    "৯ম": 8, "9th": 8, "৯": 8,
+    "১০ম": 9, "10th": 9, "১০": 9,
+    "১১শ": 10, "১১তম": 10, "11th": 10, "১১": 10,
+    "১২শ": 11, "১২তম": 11, "12th": 11, "১২": 11
+  };
+  function normalizeClassName(raw) {
+    return String(raw || "").normalize("NFC").replace(/[\u200B\u200C\u200D\uFEFF]/g, "").trim().replace(/\s+/g, " ");
+  }
+  function stripClassSuffix(name) {
+    var suffixes = ["শ্রেণী", "শ্রেণি", "শ্রেণীঃ", "শ্রেনী", "শ্রেনি", "class", "cls"];
+    var s = name, changed = true, i;
+    while (changed) {
+      changed = false;
+      s = s.replace(/[.,:ঃ;)\]}]+$/, "").trim();
+      for (i = 0; i < suffixes.length; i++) {
+        var suf = suffixes[i];
+        if (s.length > suf.length && s.toLowerCase().slice(-suf.length) === suf.toLowerCase()) {
+          s = s.slice(0, s.length - suf.length).trim();
+          changed = true;
+          break;
+        }
+      }
+    }
+    return s;
+  }
   function classRank(className) {
-    var idx = CLASS_ORDER.indexOf((className || "").trim());
-    return idx === -1 ? CLASS_ORDER.length : idx;
+    var name = stripClassSuffix(normalizeClassName(className || ""));
+    if (!name) return Number.MAX_SAFE_INTEGER;
+    var normRanks = CLASS_ORDER.map(function (w) { return normalizeClassName(w); });
+    var idx = normRanks.indexOf(name);
+    if (idx !== -1) return idx;
+    for (var i = 0; i < normRanks.length; i++) {
+      if (name.indexOf(normRanks[i]) !== -1) return i;
+    }
+    var num = CLASS_NUMERALS[name.toLowerCase()];
+    if (num !== undefined) return num;
+    return CLASS_ORDER.length;
   }
   function classGroupName(className) {
     return (className || "").trim() || "শ্রেণি উল্লেখ নেই";
